@@ -54,6 +54,17 @@ def _get_dspark_parallel_config(
             "speculative_config.draft_enable_eplb."
         )
 
+    hf_config = draft_model_config.hf_config
+    draft_num_experts = getattr(hf_config, "dspark_n_routed_experts", 0)
+    if (
+        parallel_config.enable_ep_weight_filter
+        and hf_config.model_type == "deepseek_v41"
+        and draft_num_experts
+        and draft_num_experts != draft_model_config.get_num_experts()
+    ):
+        # The loader would filter using the target's expert count.
+        parallel_config = replace(parallel_config, enable_ep_weight_filter=False)
+
     if enable_draft_eplb:
         return replace(
             parallel_config,
